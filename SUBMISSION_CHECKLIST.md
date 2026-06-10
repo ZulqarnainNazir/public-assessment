@@ -48,6 +48,5 @@ Implementation tracker for the Zenduit Stage 2 assessment.
 - [x] `nvm use && npm test` — 62/62 passing
 - [x] `npm run build` — clean
 - [x] `npm run lint` — clean
-- [ ] `npm run build` — no errors
-- [ ] `npm run lint` — no formatting issues
 - [ ] Manual QA pass on `SELF_QA_CHECKLIST.md`
+- [ ] Push `zee-dev-assessment` and open PR
