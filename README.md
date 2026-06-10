@@ -1,93 +1,64 @@
-# Trax — Stage 2: Practical Build Assessment
+# Trax Fleet Monitor — Stage 2 Submission
 
-## Context
+Angular 21 assessment submission: a bounded improvement to the fleet
+vehicle list so operators can **find**, **inspect**, and **export**
+vehicles faster, with lightweight operational-event context in the
+detail drawer.
 
-Zenduit wants to create a workflow screen for fleet managers to monitor
-submissions, exceptions, or operational events. Users need to switch
-between list and map views, filter data, inspect records quickly,
-understand status, and export the right information. Support feedback
-suggests the current experience is functional but slow to reason about
-and prone to missed edge cases.
+## Quick start
 
-This repository is a small Angular app showing a list of fleet vehicles
-backed by a static JSON dataset (`public/dataset/`). It works — but it's
-rough on purpose. Treat it as the starting point, not the spec.
+```bash
+nvm use          # Node 22 (.nvmrc)
+npm install
+npm start        # http://localhost:4200
+npm test         # 62 Vitest unit tests
+npm run build    # production bundle
+npm run lint     # Prettier check
+```
 
-## Your role
+## What changed (summary)
 
-Act as a **Product Developer / Engineer**, not a pure UI implementer.
-Start by defining the problem, clarifying assumptions, and proposing a
-bounded improvement you can safely ship. Then implement a working slice
-and own the validation of your solution.
+| Area      | Before (starter)     | After (this slice)                              |
+| --------- | -------------------- | ----------------------------------------------- |
+| Search    | Plate only           | Plate, make, model, VIN, account name           |
+| Table     | Fixed JSON order     | Sortable columns + 25-row pagination            |
+| Row click | No action            | Detail drawer with identifiers + location       |
+| Events    | Not surfaced         | Last 5 non-routine events per vehicle in drawer |
+| Export    | None in UI           | Client-side CSV of filtered results             |
+| Status    | Filter dropdown only | Summary pills with counts                       |
+| UX        | Immediate render     | Loading skeleton + error banner                 |
+
+## Deliverables
+
+| Document                                             | Purpose                                           |
+| ---------------------------------------------------- | ------------------------------------------------- |
+| [MINI_BRIEF.md](./MINI_BRIEF.md)                     | Problem statement, assumptions, scope, trade-offs |
+| [PR_SUMMARY.md](./PR_SUMMARY.md)                     | PR-style summary, limitations, rollout notes      |
+| [SELF_QA_CHECKLIST.md](./SELF_QA_CHECKLIST.md)       | Happy paths, edge cases, validation status        |
+| [HOW_I_USED_CLAUDE.md](./HOW_I_USED_CLAUDE.md)       | AI workflow note                                  |
+| [SUBMISSION_CHECKLIST.md](./SUBMISSION_CHECKLIST.md) | Implementation + submission tracker               |
+
+## Explicit deferrals (v2)
+
+| Item                              | Why deferred                                                                                                                                                                           |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Embedded map view**             | Needs tile-provider decision, marker clustering at 500+ points, and layout work with the drawer. Google Maps deep-link in the drawer covers per-vehicle spatial lookup for this slice. |
+| **Full event timeline**           | 3,498 events need their own filter/pagination story. Last-5 operational events in the drawer covers exception monitoring for this slice.                                               |
+| **Account dropdown**              | Free-text search already matches account names.                                                                                                                                        |
+| **Virtual scroll / date filters** | Out of scope; dataset is 500 static rows.                                                                                                                                              |
+
+## Known limitations
+
+- **Last Seen sort:** null locations sort as empty strings → appear **first** in ascending order.
+- **Events load:** failure does not block the fleet list; drawer shows an unavailable message.
+- **Export:** synchronous; fine at 500 rows, would need a Web Worker at much larger scale.
 
 ## Stack
 
-- Angular 21 (standalone components, signals)
+- Angular 21 (standalone components, signals, `computed()`)
 - Vitest for unit tests
-- Static dataset served from `public/dataset/` (vehicles, devices,
-  accounts, users, events, exports, permissions)
+- Static JSON under `public/dataset/`
 
-## Run it
+## Original assessment brief
 
-```bash
-npm install
-npm start    # http://localhost:4200
-npm test
-npm run build
-```
-
-## What we expect
-
-1. **State assumptions.** Call out what you would clarify if this were a
-   real project — users, constraints, data shape, success criteria.
-2. **Write a short problem-framing note** before you build. One page is
-   plenty.
-3. **Implement a working slice** — a feature or improvement in this
-   stack (or one you've agreed with us). Scope it to what you can ship
-   with confidence.
-4. **Add automated tests** appropriate to the risk level of your change.
-   We are not looking for 100% coverage; we are looking for tests that
-   would catch the regressions you actually care about.
-5. **Self-QA.** Walk through happy paths, edge cases, and failure modes
-   yourself before handing it over.
-6. **Describe rollout risk and observability.** How would you know — in
-   production — that your change is doing what you expected?
-7. **Use Claude in your workflow** and write a short note about how you
-   used it.
-
-## Suggested deliverables
-
-- **1-page mini brief**: problem statement, assumptions, target user,
-  success metric, scope, trade-offs.
-- **Working code** with clear setup instructions.
-- **Automated tests** plus instructions for running them.
-- **Short README / PR-style summary** explaining decisions, known
-  limitations, and next steps.
-- **Self-QA checklist** listing edge cases and how you validated each.
-- **"How I used Claude" note** (5–10 bullets): what it helped with, what
-  you verified manually, and at least one thing you rejected or
-  corrected.
-
-## Submission
-
-- Code repository (branch / fork) **or** a zipped project.
-- Build, lint, and test instructions.
-- A short demo video or screen recording walking us through your
-  change.
-- Problem-framing note and self-QA checklist.
-- AI workflow note.
-
-## How we evaluate
-
-- **Problem framing** — did you understand and bound the problem before
-  coding?
-- **Judgment** — what you chose to fix, what you chose to defer, and
-  what you flagged.
-- **Trade-offs** — clarity about the cost of the path you took versus
-  the alternatives.
-- **Code & test discipline** — naming, scope, commit hygiene, what's
-  worth a test and what isn't.
-- **Ownership** — evidence that you validated your own work and thought
-  about how it behaves in production.
-- **AI use** — thoughtful collaboration with Claude, not blind
-  acceptance.
+This repo started as the [Zenduit Stage 2 practical build assessment](https://github.com/Zenduit-corp/public-assessment). The brief's north-star context describes a full workflow screen (list + map, exceptions, export). This submission ships a **bounded slice** with clear deferrals — see [MINI_BRIEF.md](./MINI_BRIEF.md).

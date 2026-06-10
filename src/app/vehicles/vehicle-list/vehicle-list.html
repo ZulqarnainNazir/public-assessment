@@ -1,57 +1,305 @@
-<section class="vehicle-list">
-  <header class="vehicle-list__header">
-    <h1>Fleet Vehicles</h1>
-    <p class="vehicle-list__count">{{ getFilteredVehicles().length }} of {{ vehicles().length }} vehicles</p>
-  </header>
+<div class="trax-layout" [class.drawer-open]="selectedVehicle()">
+  <!-- ── MAIN PANEL ───────────────────────────── -->
+  <section class="vehicle-list" aria-label="Fleet vehicles">
+    <!-- Header -->
+    <header class="vehicle-list__header">
+      <div class="vehicle-list__title-row">
+        <h1>Fleet Vehicles</h1>
+        <span class="vehicle-list__count">
+          {{ filteredVehicles().length }} / {{ vehicles().length }}
+        </span>
+      </div>
 
-  <div class="vehicle-list__filters">
-    <label class="filter">
-      <span>Search</span>
-      <input
-        type="text"
-        placeholder="Search by plate"
-        [ngModel]="query()"
-        (ngModelChange)="query.set($event)"
-      />
-    </label>
-
-    <label class="filter">
-      <span>Status</span>
-      <select
-        [ngModel]="selectedStatus()"
-        (ngModelChange)="selectedStatus.set($event)"
-      >
-        @for (status of statuses; track status) {
-          <option [value]="status">{{ status }}</option>
-        }
-      </select>
-    </label>
-  </div>
-
-  <table class="vehicle-list__table">
-    <thead>
-      <tr>
-        <th>Plate</th>
-        <th>Vehicle</th>
-        <th>Year</th>
-        <th>Status</th>
-        <th>Account</th>
-        <th>Last seen</th>
-      </tr>
-    </thead>
-    <tbody>
-      @for (vehicle of getFilteredVehicles(); track vehicle.id) {
-        <tr>
-          <td>{{ vehicle.plate }}</td>
-          <td>{{ vehicle.make }} {{ vehicle.model }}</td>
-          <td>{{ vehicle.year }}</td>
-          <td>
-            <span class="status status--{{ vehicle.status }}">{{ vehicle.status }}</span>
-          </td>
-          <td>{{ vehicle.account_id }}</td>
-          <td>{{ vehicle.last_known_location?.recorded_at }}</td>
-        </tr>
+      <!-- Status summary pills -->
+      @if (!loading()) {
+        <div class="status-summary" role="group" aria-label="Filter by status">
+          <button
+            class="status-pill"
+            [class.status-pill--active]="selectedStatus() === 'all'"
+            (click)="selectedStatus.set('all')"
+          >
+            All <span class="pill-count">{{ vehicles().length }}</span>
+          </button>
+          <button
+            class="status-pill status-pill--active-status"
+            [class.status-pill--active]="selectedStatus() === 'active'"
+            (click)="selectedStatus.set('active')"
+          >
+            Active <span class="pill-count">{{ statusCounts()['active'] }}</span>
+          </button>
+          <button
+            class="status-pill status-pill--parked"
+            [class.status-pill--active]="selectedStatus() === 'parked'"
+            (click)="selectedStatus.set('parked')"
+          >
+            Parked <span class="pill-count">{{ statusCounts()['parked'] }}</span>
+          </button>
+          <button
+            class="status-pill status-pill--maintenance"
+            [class.status-pill--active]="selectedStatus() === 'in_maintenance'"
+            (click)="selectedStatus.set('in_maintenance')"
+          >
+            Maintenance <span class="pill-count">{{ statusCounts()['in_maintenance'] }}</span>
+          </button>
+          <button
+            class="status-pill status-pill--decommissioned"
+            [class.status-pill--active]="selectedStatus() === 'decommissioned'"
+            (click)="selectedStatus.set('decommissioned')"
+          >
+            Decommissioned <span class="pill-count">{{ statusCounts()['decommissioned'] }}</span>
+          </button>
+        </div>
       }
-    </tbody>
-  </table>
-</section>
+    </header>
+
+    <!-- Toolbar -->
+    <div class="vehicle-list__toolbar">
+      <label class="search-box" aria-label="Search vehicles">
+        <span class="search-box__icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          placeholder="Search plate, make, model, VIN, account…"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+          aria-label="Search"
+        />
+        @if (query()) {
+          <button class="search-box__clear" (click)="query.set('')" aria-label="Clear search">
+            ✕
+          </button>
+        }
+      </label>
+
+      <button
+        class="btn btn--export"
+        (click)="exportCsv()"
+        [disabled]="filteredVehicles().length === 0"
+        [attr.aria-label]="'Export ' + filteredVehicles().length + ' vehicles to CSV'"
+      >
+        @if (exportedCount() !== null) {
+          ✓ {{ exportedCount() }} exported
+        } @else {
+          ↓ Export CSV
+        }
+      </button>
+    </div>
+
+    <!-- Error banner -->
+    @if (loadError()) {
+      <div class="error-banner" role="alert">{{ loadError() }}</div>
+    }
+
+    <!-- Loading skeleton -->
+    @if (loading()) {
+      <div class="skeleton-table" aria-busy="true" aria-label="Loading vehicles">
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+          <div class="skeleton-row"></div>
+        }
+      </div>
+    }
+
+    <!-- Table -->
+    @if (!loading() && !loadError()) {
+      <div class="table-wrapper" role="region" aria-label="Vehicle list" tabindex="0">
+        <table class="vehicle-list__table">
+          <thead>
+            <tr>
+              <th scope="col">
+                <button
+                  class="sort-btn"
+                  (click)="setSort('plate')"
+                  [attr.aria-label]="'Sort by plate ' + sortIcon('plate')"
+                >
+                  Plate <span class="sort-icon" aria-hidden="true">{{ sortIcon('plate') }}</span>
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="sort-btn"
+                  (click)="setSort('make')"
+                  [attr.aria-label]="'Sort by vehicle ' + sortIcon('make')"
+                >
+                  Vehicle <span class="sort-icon" aria-hidden="true">{{ sortIcon('make') }}</span>
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="sort-btn"
+                  (click)="setSort('year')"
+                  [attr.aria-label]="'Sort by year ' + sortIcon('year')"
+                >
+                  Year <span class="sort-icon" aria-hidden="true">{{ sortIcon('year') }}</span>
+                </button>
+              </th>
+              <th scope="col">
+                <button
+                  class="sort-btn"
+                  (click)="setSort('status')"
+                  [attr.aria-label]="'Sort by status ' + sortIcon('status')"
+                >
+                  Status <span class="sort-icon" aria-hidden="true">{{ sortIcon('status') }}</span>
+                </button>
+              </th>
+              <th scope="col">Account</th>
+              <th scope="col">
+                <button
+                  class="sort-btn"
+                  (click)="setSort('last_seen')"
+                  [attr.aria-label]="'Sort by last seen ' + sortIcon('last_seen')"
+                >
+                  Last Seen
+                  <span class="sort-icon" aria-hidden="true">{{ sortIcon('last_seen') }}</span>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (vehicle of pagedVehicles(); track vehicle.id) {
+              <tr
+                [class.selected]="selectedVehicle()?.id === vehicle.id"
+                (click)="selectVehicle(vehicle)"
+                (keydown.enter)="selectVehicle(vehicle)"
+                (keydown.space)="$event.preventDefault(); selectVehicle(vehicle)"
+                tabindex="0"
+                role="button"
+                [attr.aria-label]="'View details for ' + vehicle.plate"
+                [attr.aria-pressed]="selectedVehicle()?.id === vehicle.id"
+              >
+                <td class="plate-cell">{{ vehicle.plate }}</td>
+                <td>{{ vehicle.make }} {{ vehicle.model }}</td>
+                <td>{{ vehicle.year }}</td>
+                <td>
+                  <span class="status status--{{ vehicle.status }}">
+                    {{ vehicle.status | titleCase }}
+                  </span>
+                </td>
+                <td class="account-cell">{{ accountName(vehicle.account_id) }}</td>
+                <td class="last-seen-cell">
+                  @if (vehicle.last_known_location) {
+                    <span [title]="vehicle.last_known_location.recorded_at">
+                      {{
+                        vehicle.last_known_location.recorded_at | date: 'MMM d, y, HH:mm' : 'UTC'
+                      }}
+                    </span>
+                  } @else {
+                    <span class="no-data">No location</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-state">
+                  @if (query() || selectedStatus() !== 'all') {
+                    No vehicles match your filters.
+                    <button class="btn-link" (click)="query.set(''); selectedStatus.set('all')">
+                      Clear filters
+                    </button>
+                  } @else {
+                    No vehicles found.
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="pagination" role="navigation" aria-label="Page navigation">
+          <button
+            class="btn btn--page"
+            (click)="prevPage()"
+            [disabled]="currentPage() === 1"
+            aria-label="Previous page"
+          >
+            Previous
+          </button>
+          <span class="pagination__info">Page {{ currentPage() }} of {{ totalPages() }}</span>
+          <button
+            class="btn btn--page"
+            (click)="nextPage()"
+            [disabled]="currentPage() === totalPages()"
+            aria-label="Next page"
+          >
+            Next
+          </button>
+        </div>
+      }
+    }
+  </section>
+
+  <!-- ── DETAIL DRAWER ─────────────────────────── -->
+  @if (selectedVehicle(); as v) {
+    <aside class="detail-drawer" role="complementary" aria-label="Vehicle details">
+      <header class="drawer-header">
+        <div>
+          <h2 class="drawer-title">{{ v.plate }}</h2>
+          <p class="drawer-subtitle">{{ v.make }} {{ v.model }} · {{ v.year }}</p>
+        </div>
+        <button class="drawer-close" (click)="closeDrawer()" aria-label="Close details">✕</button>
+      </header>
+
+      <div class="drawer-body">
+        <section class="drawer-section">
+          <h3>Status</h3>
+          <span class="status status--{{ v.status }} status--lg">{{ v.status | titleCase }}</span>
+        </section>
+
+        <section class="drawer-section">
+          <h3>Identifiers</h3>
+          <dl class="detail-list">
+            <dt>VIN</dt>
+            <dd class="mono">{{ v.vin }}</dd>
+            <dt>Device</dt>
+            <dd class="mono">{{ v.device_id }}</dd>
+            <dt>Account</dt>
+            <dd>{{ accountName(v.account_id) }}</dd>
+          </dl>
+        </section>
+
+        <section class="drawer-section">
+          <h3>Recent Events</h3>
+          @if (eventsLoading()) {
+            <p class="no-data">Loading events…</p>
+          } @else if (eventsLoadError()) {
+            <p class="no-data">Events unavailable. Fleet list is still usable.</p>
+          } @else if (drawerOperationalEvents().length === 0) {
+            <p class="no-data">No operational events for this vehicle.</p>
+          } @else {
+            <ul class="event-list" aria-label="Recent operational events">
+              @for (event of drawerOperationalEvents(); track event.id) {
+                <li class="event-item event-item--{{ event.type }}">
+                  <span class="event-type">{{ event.type | titleCase }}</span>
+                  <time class="event-time" [attr.datetime]="event.timestamp">
+                    {{ event.timestamp | date: 'MMM d, y, HH:mm' : 'UTC' }} UTC
+                  </time>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <section class="drawer-section">
+          <h3>Last Known Location</h3>
+          @if (v.last_known_location; as loc) {
+            <dl class="detail-list">
+              <dt>Recorded</dt>
+              <dd>{{ loc.recorded_at | date: 'MMM d, y, HH:mm:ss' : 'UTC' }} UTC</dd>
+              <dt>Coordinates</dt>
+              <dd class="mono">{{ loc.lat | number: '1.4-6' }}, {{ loc.lng | number: '1.4-6' }}</dd>
+            </dl>
+            <a
+              class="map-link"
+              [href]="'https://maps.google.com/?q=' + loc.lat + ',' + loc.lng"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Open in Google Maps ↗</a
+            >
+          } @else {
+            <p class="no-data">No location data available.</p>
+          }
+        </section>
+      </div>
+    </aside>
+  }
+</div>
