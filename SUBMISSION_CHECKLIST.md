@@ -15,7 +15,7 @@ Implementation tracker for the Zenduit Stage 2 assessment.
 - [x] Add Esc closes drawer (handler + tests)
 - [x] Space on row uses `preventDefault` (no page scroll)
 - [x] Page clamp when filtered set shrinks
-- [ ] Git commit with clean message
+- [x] Git commit with clean message (`b533289`)
 - [ ] Push branch `zee-dev-assessment`
 - [ ] Record Loom demo (~5 min)
 
