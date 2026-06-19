@@ -1,0 +1,45 @@
+name: Deploy ActQueue Demo
+
+on:
+  push:
+    branches: [zee-dev-assessment, main]
+    paths:
+      - 'actqueue-prototype/**'
+      - '.github/workflows/deploy-actqueue.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-actqueue
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: actqueue-prototype/package-lock.json
+
+      - name: Install and build
+        working-directory: actqueue-prototype
+        env:
+          VITE_BASE_PATH: /public-assessment/
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: actqueue-prototype/dist
+          commit_message: 'Deploy ActQueue interactive demo'
